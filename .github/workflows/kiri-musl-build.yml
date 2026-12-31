@@ -106,6 +106,7 @@ jobs:
           name: kiri-musl-artifacts
           path: kiri-linux/dist/
       - name: Create GitHub release
+        working-directory: kiri-linux
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
