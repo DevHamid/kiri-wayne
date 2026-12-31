@@ -33,16 +33,23 @@ jobs:
           mkdir -p /tmp/crossbin
           cat > /tmp/crossbin/aarch64-linux-musl-gcc <<EOF
           #!/bin/sh
-          # Strip rustc's --target=<rust triple> (zig rejects 'unknown-linux-musl' form)
-          # and hand zig its own target triple; zig cc forwards the rest to its musl.
-          for a in "\$@"; do
+          # zig 0.17 fails to create a new object file ("FileNotFound" opening
+          # the -o output). Pre-touch every output path so the open succeeds.
+          __tn=0
+          for a in "$@"; do
+          if [ "\$__tn" = "1" ]; then
+          touch "\$a" 2>/dev/null || true
+          __tn=0
+          fi
           case "\$a" in
           --target=*) ;;
+          -o) __tn=1 ;;
+          --output=*) touch "\${a#--output=}" 2>/dev/null || true ;;
           *) set -- "$@" "\$a" ;;
           esac
           shift
           done
-          exec /opt/zig-x86_64-linux-$ZIG_VER/zig cc -target aarch64-linux-musl "\$@"
+          exec /opt/zig-x86_64-linux-$ZIG_VER/zig cc -target aarch64-linux-musl "$@"
           EOF
           chmod +x /tmp/crossbin/aarch64-linux-musl-gcc
           echo "/tmp/crossbin" >> $GITHUB_PATH
