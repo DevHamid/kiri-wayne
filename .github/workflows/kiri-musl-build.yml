@@ -60,8 +60,12 @@ jobs:
           RING_DIR=$(find /home/runner/.cargo/registry/src -maxdepth 2 -type d -name 'ring-0.17*' | head -1)
           echo "ring dir: $RING_DIR"
           ls -la "$RING_DIR/include/ring-core/" 2>/dev/null || echo "no ring-core dir"
-          /tmp/crossbin/aarch64-linux-musl-gcc -I "$RING_DIR/include" -I "$RING_DIR/pregenerated" -o /tmp/dbg-curve.o -c "$RING_DIR/crypto/curve25519/curve25519.c" 2>&1 | head -20 || true
-          file /tmp/dbg-curve.o 2>/dev/null || true
+          /tmp/crossbin/aarch64-linux-musl-gcc -v -I "$RING_DIR/include" -I "$RING_DIR/pregenerated" -o /tmp/dbg-curve.o -c "$RING_DIR/crypto/curve25519/curve25519.c" 2>&1 | head -40 || true
+          cat > /tmp/tiny.c <<'EOF'
+          #include <ring-core/mem.h>
+          int main(void) { return 0; }
+          EOF
+          /tmp/crossbin/aarch64-linux-musl-gcc -I "$RING_DIR/include" -c /tmp/tiny.c -o /tmp/tiny.o 2>&1 | head -20 || true
       - name: Verify static linking with file(1)
         working-directory: kiri-linux
         run: |
