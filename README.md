@@ -54,6 +54,9 @@ Pipeline: `.github/workflows/kiri-musl-build.yml` (builds libracoder/kiri-linux@
 
 - Source: `crates/kiri-initd` (PID 1) + `crates/kiri-node-ctl` (PKI / node.toml generator)
 - Target: `aarch64-unknown-linux-musl`, fully static (`file(1)`: statically linked, no interpreter)
-- Toolchain: rust stable + `aarch64-unknown-linux-musl` target; `musl.cc` `aarch64-linux-musl-gcc` for ring/rustls/rusqlite C bits
+- Toolchain: rust stable + `aarch64-unknown-linux-musl` target; zig cc 0.17.0 as `aarch64-linux-musl` cross compiler/linker for ring C bits (musl.cc unreachable from CI runners)
 - Artifacts: GitHub Release `kiri-musl-<date>-<run_id>` with `kiri-initd-aarch64-musl`, `kiri-node-aarch64-musl`, `kirictl-aarch64-musl`, `SHA256SUMS`, `sizes.txt`
-- Status: first successful run pending; release link to be added on kanban card t_3dec80d3
+- Status: done - first successful CI run 2026-12-31 (run 53057339371)
+- Release: https://github.com/DevHamid/kiri-wayne/releases/tag/kiri-musl-20261231-53057339371
+  Artifacts: kiri-initd-aarch64-musl (5360424 B, sha256 9543d20b2048fa7f3bb4003147f5b8e131209e7ad1cad32866ed0dc1e9a88e5b), kiri-node-aarch64-musl (3677896 B, sha256 62eded31726f31c63525136b51c732e8e6a44e2fb03ce3059cdff2c10d3c6a5c), kirictl-aarch64-musl (3677896 B, sha256 982ed01677e826b67c2b5e8a8c2bbcf83ce030d74cf7f94287494072fb12acb2), plus SHA256SUMS and sizes.txt
+- file(1): ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped - no interpreter - for all three binaries
