@@ -58,6 +58,7 @@ jobs:
           EOF
           chmod +x /tmp/crossbin/aarch64-linux-musl-gcc
           echo "/tmp/crossbin" >> $GITHUB_PATH
+          echo "ZIG_VER=$ZIG_VER" >> $GITHUB_ENV
           echo "CC_AARCH64_UNKNOWN_LINUX_MUSL=/tmp/crossbin/aarch64-linux-musl-gcc" >> $GITHUB_ENV
           echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=/tmp/crossbin/aarch64-linux-musl-gcc" >> $GITHUB_ENV
           echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS=-C link-self-contained=no" >> $GITHUB_ENV
