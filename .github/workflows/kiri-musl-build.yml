@@ -33,22 +33,26 @@ jobs:
           mkdir -p /tmp/crossbin
           cat > /tmp/crossbin/aarch64-linux-musl-gcc <<EOF
           #!/bin/sh
-          # zig 0.17 fails to create a new object file ("FileNotFound" opening
-          # the -o output). Pre-touch every output path so the open succeeds.
+          # dash-safe arg rewrite for zig cc:
+          #  - zig rejects rustc's --target=<rust triple> -> drop it
+          #  - zig 0.17 cannot create a new object file ("FileNotFound"
+          #    opening the -o output) -> pre-touch every output path
+          tmp=/tmp/zigwrap-$$
+          : > "$tmp"
           __tn=0
-          for a in "$@"; do
-          if [ "\$__tn" = "1" ]; then
-          touch "\$a" 2>/dev/null || true
-          __tn=0
-          fi
-          case "\$a" in
+          while [ $# -gt 0 ]; do
+          a=$1; shift
+          case "$a" in
           --target=*) ;;
-          -o) __tn=1 ;;
-          --output=*) touch "\${a#--output=}" 2>/dev/null || true ;;
-          *) set -- "$@" "\$a" ;;
+          -o) __tn=1; printf '%s\n' "$a" >> "$tmp" ;;
+          --output=*) touch "${a#--output=}" 2>/dev/null || true; printf '%s\n' "$a" >> "$tmp" ;;
+          *)
+          if [ "$__tn" = "1" ]; then touch "$a" 2>/dev/null || true; __tn=0; fi
+          printf '%s\n' "$a" >> "$tmp" ;;
           esac
-          shift
           done
+          set -- $(cat "$tmp")
+          rm -f "$tmp"
           exec /opt/zig-x86_64-linux-$ZIG_VER/zig cc -target aarch64-linux-musl "$@"
           EOF
           chmod +x /tmp/crossbin/aarch64-linux-musl-gcc
@@ -104,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="kiri-musl-$(date +%Y%m%d)-${GITHUB_RUN_ID}"
-          NOTES="Static aarch64-unknown-linux-musl builds of kiri-initd (PID 1) and kiri-node-ctl from libracoder/kiri-linux @ ${GITHUB_SHA}. Toolchain: rust stable + aarch64-unknown-linux-musl target; musl.cc aarch64-linux-musl cross gcc for ring/rustls/rusqlite C bits. Verified with file(1): statically linked, no interpreter. Checksums and sizes in assets."
+          NOTES="Static aarch64-unknown-linux-musl builds of kiri-initd (PID 1) and kiri-node-ctl from libracoder/kiri-linux @ ${GITHUB_SHA}. Toolchain: rust stable + aarch64-unknown-linux-musl target; zig cc 0.17.0 as aarch64-linux-musl cross compiler/linker for ring/rustls C bits. Verified with file(1): statically linked, no interpreter. Checksums and sizes in assets."
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
             --title "kiri-initd + kiri-node-ctl static aarch64-musl ($TAG)" \
             --notes "$NOTES" \
