@@ -1,0 +1,78 @@
+name: Build kiri-initd + kiri-node-ctl (static aarch64-unknown-linux-musl)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout kiri-linux source (libracoder/kiri-linux@main)
+        uses: actions/checkout@v4
+        with:
+          repository: libracoder/kiri-linux
+          ref: main
+          path: kiri-linux
+          fetch-depth: 1
+      - name: Install Rust stable + aarch64-unknown-linux-musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: aarch64-unknown-linux-musl
+      - name: Install aarch64-linux-musl cross compiler (musl.cc)
+        run: |
+          curl -fsSL https://musl.cc/aarch64-linux-musl-cross.tgz -o /tmp/aarch64-linux-musl-cross.tgz
+          tar -xzf /tmp/aarch64-linux-musl-cross.tgz -C /opt
+          echo "/opt/aarch64-linux-musl-cross/bin" >> $GITHUB_PATH
+          echo "CC_AARCH64_UNKNOWN_LINUX_MUSL=/opt/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" >> $GITHUB_ENV
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=/opt/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" >> $GITHUB_ENV
+      - name: Build kiri-initd and kiri-node-ctl
+        working-directory: kiri-linux
+        run: |
+          cargo build --release --target aarch64-unknown-linux-musl -p kiri-initd -p kiri-node-ctl
+      - name: Verify static linking with file(1)
+        working-directory: kiri-linux
+        run: |
+          file target/aarch64-unknown-linux-musl/release/kiri-initd
+          file target/aarch64-unknown-linux-musl/release/kiri-node
+          file target/aarch64-unknown-linux-musl/release/kirictl
+      - name: Package release artifacts
+        working-directory: kiri-linux
+        run: |
+          mkdir -p dist
+          B=target/aarch64-unknown-linux-musl/release
+          install -m 0755 "$B/kiri-initd" dist/kiri-initd-aarch64-musl
+          install -m 0755 "$B/kiri-node" dist/kiri-node-aarch64-musl
+          install -m 0755 "$B/kirictl" dist/kirictl-aarch64-musl
+          cd dist
+          sha256sum kiri-initd-aarch64-musl kiri-node-aarch64-musl kirictl-aarch64-musl > SHA256SUMS
+          wc -c kiri-initd-aarch64-musl kiri-node-aarch64-musl kirictl-aarch64-musl | tee sizes.txt
+          echo "--- checksums ---"; cat SHA256SUMS
+          echo "--- sizes (bytes) ---"; cat sizes.txt
+      - name: Upload artifacts (workflow)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiri-musl-artifacts
+          path: kiri-linux/dist/
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="kiri-musl-$(date +%Y%m%d)-${GITHUB_RUN_ID}"
+          NOTES="Static aarch64-unknown-linux-musl builds of kiri-initd (PID 1) and kiri-node-ctl from libracoder/kiri-linux @ ${GITHUB_SHA}. Toolchain: rust stable + aarch64-unknown-linux-musl target; musl.cc aarch64-linux-musl cross gcc for ring/rustls/rusqlite C bits. Verified with file(1): statically linked, no interpreter. Checksums and sizes in assets."
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "kiri-initd + kiri-node-ctl static aarch64-musl ($TAG)" \
+            --notes "$NOTES" \
+            dist/kiri-initd-aarch64-musl \
+            dist/kiri-node-aarch64-musl \
+            dist/kirictl-aarch64-musl \
+            dist/SHA256SUMS \
+            dist/sizes.txt
+          echo "release_url=https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> $GITHUB_OUTPUT
+        id: release

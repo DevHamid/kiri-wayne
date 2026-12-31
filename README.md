@@ -47,3 +47,13 @@ Board: `kiri-wayne` in the Hermes Kanban (`hermes kanban --board kiri-wayne ls`)
 - The **userdata partition is never written**.
 - Only the cheip-os phone (serial 884402d); the ImmortalWrt phone is off-limits.
 - Builds in GitHub Actions, not on the dev box.
+
+## M0: kiri-initd static aarch64-musl CI
+
+Pipeline: `.github/workflows/kiri-musl-build.yml` (builds libracoder/kiri-linux@main).
+
+- Source: `crates/kiri-initd` (PID 1) + `crates/kiri-node-ctl` (PKI / node.toml generator)
+- Target: `aarch64-unknown-linux-musl`, fully static (`file(1)`: statically linked, no interpreter)
+- Toolchain: rust stable + `aarch64-unknown-linux-musl` target; `musl.cc` `aarch64-linux-musl-gcc` for ring/rustls/rusqlite C bits
+- Artifacts: GitHub Release `kiri-musl-<date>-<run_id>` with `kiri-initd-aarch64-musl`, `kiri-node-aarch64-musl`, `kirictl-aarch64-musl`, `SHA256SUMS`, `sizes.txt`
+- Status: first successful run pending; release link to be added on kanban card t_3dec80d3
