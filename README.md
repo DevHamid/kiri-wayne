@@ -29,6 +29,12 @@ supported path.
 If `/etc/kiri/node.toml` is unreadable while PID 1 it logs and calls `exit(1)` - which is a kernel
 panic. A config file has to be inside the image.
 
+## Disk layout (M3)
+
+Decision: the phone's GPT is left untouched; see [docs/PARTITION-PLAN.md](docs/PARTITION-PLAN.md)
+for the nested-GPT-in-`p61` layout, the real measured wayne sizes, and the `kiri.*` cmdline
+keys `kiri-initd` needs.
+
 ## Milestones
 
 | Card | What | Who |
